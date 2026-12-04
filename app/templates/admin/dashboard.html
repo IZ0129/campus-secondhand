@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "_macros.html" import admin_sidebar, csrf %}
+
+{% block title %}审核工作台 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>审核工作台</h1>
+    <p class="sub">
+      {{ ROLE_TEXT.get(current_user().role, current_user().role) }}
+      · 共 {{ stats.user_total }} 位注册用户
+    </p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.items', status='pending') }}">处理待审核</a>
+</div>
+
+<div class="layout-sidebar">
+  {{ admin_sidebar('dashboard') }}
+
+  <div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">待审核商品</div>
+        <div class="stat-value">{{ stats.item_pending }}<small>件</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">待处理举报</div>
+        <div class="stat-value">{{ stats.report_pending }}<small>条</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">在售商品</div>
+        <div class="stat-value">{{ stats.item_on_sale }}<small>件</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">注册用户</div>
+        <div class="stat-value">{{ stats.user_total }}<small>人</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">累计订单</div>
+        <div class="stat-value">{{ stats.order_total }}<small>笔</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">完成订单</div>
+        <div class="stat-value">{{ stats.order_completed }}<small>笔</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">成交金额</div>
+        <div class="stat-value">¥{{ stats.gmv | price }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">角色分布</div>
+        <div class="stat-value" style="font-size:15px;font-weight:500">
+          学生 {{ stats.role_counts.get('student', 0) }} ·
+          审核 {{ stats.role_counts.get('auditor', 0) }} ·
+          管理 {{ stats.role_counts.get('admin', 0) }}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>待审核商品（{{ pending_items.total }}）</span>
+        <a class="muted small" href="{{ url_for('admin.items', status='pending') }}">查看全部</a>
+      </div>
+      {% if pending_items.items %}
+      <div class="table-wrap" style="border:0">
+        <table class="data">
+          <thead>
+            <tr><th>商品</th><th>卖家</th><th>价格</th><th>提交时间</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            {% for item in pending_items.items %}
+            <tr>
+              <td><a href="{{ url_for('item.detail', item_id=item.id) }}">{{ item.title }}</a></td>
+              <td>{{ item.seller_nickname }}</td>
+              <td>¥{{ item.price | price }}</td>
+              <td class="muted small">{{ item.updated_at }}</td>
+              <td class="actions">
+                <form class="inline-form" method="post"
+                      action="{{ url_for('admin.approve_item', item_id=item.id) }}">
+                  {{ csrf() }}
+                  <button class="btn btn-primary btn-sm" type="submit">通过</button>
+                </form>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('item.detail', item_id=item.id) }}">查看</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">暂无待审核商品，队列是空的。</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>待处理举报（{{ pending_reports.total }}）</span>
+        <a class="muted small" href="{{ url_for('admin.reports', status='pending') }}">查看全部</a>
+      </div>
+      {% if pending_reports.items %}
+      <div class="table-wrap" style="border:0">
+        <table class="data">
+          <thead>
+            <tr><th>类型</th><th>理由</th><th>举报人</th><th>时间</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            {% for report in pending_reports.items %}
+            <tr>
+              <td>{{ report.target_type | target_type }}</td>
+              <td>{{ report.reason }}</td>
+              <td>{{ report.reporter_nickname }}</td>
+              <td class="muted small">{{ report.created_at }}</td>
+              <td class="actions">
+                <a class="btn btn-ghost btn-sm"
+                   href="{{ url_for('admin.reports', status='pending') }}">去处理</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">暂无待处理举报。</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>最近操作</span>
+        {% if current_user().role == 'admin' %}
+        <a class="muted small" href="{{ url_for('admin.logs') }}">全部日志</a>
+        {% endif %}
+      </div>
+      {% if stats.recent_logs %}
+      <div style="display:grid;gap:10px">
+        {% for log in stats.recent_logs %}
+        <div style="display:flex;gap:10px;align-items:baseline;font-size:13.5px">
+          <span class="muted small" style="min-width:132px">{{ log.created_at }}</span>
+          <span style="font-weight:500">{{ log.operator_nickname }}</span>
+          <span class="muted">{{ AUDIT_ACTION_TEXT.get(log.action, log.action) }}</span>
+          <span class="muted small">{{ log.detail }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">还没有操作记录。</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

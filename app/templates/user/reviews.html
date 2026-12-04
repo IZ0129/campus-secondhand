@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import user_sidebar, pagination, empty, star_row %}
+
+{% block title %}收到的评价 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>收到的评价</h1>
+    <p class="sub">评分会累加到信用分，影响其他同学对你的信任度</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ user_sidebar('reviews') }}
+
+  <div>
+    <div class="stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="stat-card">
+        <div class="stat-label">平均评分</div>
+        <div class="stat-value">{{ summary.average }}<small>分</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">评价总数</div>
+        <div class="stat-value">{{ summary.total }}<small>条</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">好评（4~5 星）</div>
+        <div class="stat-value">
+          {{ (summary.distribution.get(4, 0) + summary.distribution.get(5, 0)) }}<small>条</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">评分分布</div>
+      {% for star in [5, 4, 3, 2, 1] %}
+      {% set count = summary.distribution.get(star, 0) %}
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span class="muted small" style="width:34px">{{ star }} 星</span>
+        <div style="flex:1;height:8px;background:#eef2ef;border-radius:999px;overflow:hidden">
+          <div style="height:100%;width:{{ (count * 100 / summary.total) if summary.total else 0 }}%;background:var(--amber)"></div>
+        </div>
+        <span class="muted small" style="width:34px;text-align:right">{{ count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">评价明细</div>
+      {% if page_obj.items %}
+      <div style="display:grid;gap:16px">
+        {% for review in page_obj.items %}
+        <div class="comment">
+          <div class="avatar">{{ review.from_nickname[:1] }}</div>
+          <div>
+            <div class="comment-head">
+              <span class="comment-name">{{ review.from_nickname }}</span>
+              {{ star_row(review.rating) }}
+              <span class="comment-time">{{ review.created_at | ago }}</span>
+            </div>
+            <div class="muted small">{{ review.item_title }}</div>
+            <div class="comment-body" style="margin-top:4px">{{ review.content or '（未填写文字评价）' }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {{ pagination(page_obj, 'user.reviews') }}
+      {% else %}
+      {{ empty('还没有收到评价', '完成交易后对方可以给你评价') }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import user_sidebar, pagination, empty, csrf %}
+
+{% block title %}我的发布 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的发布</h1>
+    <p class="sub">共 {{ counts.all }} 件商品，其中 {{ counts.on_sale }} 件在售</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('item.publish') }}">发布闲置</a>
+</div>
+
+<div class="layout-sidebar">
+  {{ user_sidebar('items') }}
+
+  <div>
+    <div class="filter-bar">
+      {% for value, label in [('', '全部'), ('pending', '待审核'), ('on_sale', '在售'),
+                              ('locked', '交易中'), ('sold', '已售出'),
+                              ('off_shelf', '已下架'), ('rejected', '未通过')] %}
+      <a class="chip {% if status == value %}active{% endif %}"
+         href="{{ url_for('user.my_items', status=value) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.items %}
+    <section class="item-grid">
+      {% for item in page_obj.items %}
+      <article class="item-card">
+        <a class="item-cover" href="{{ url_for('item.detail', item_id=item.id) }}">
+          {% if covers.get(item.id) %}
+          <img src="{{ covers[item.id][0] }}" alt="{{ item.title }}" loading="lazy">
+          {% else %}
+          <span class="cover-placeholder">{{ item.title[:1] }}</span>
+          {% endif %}
+          <span class="status-chip status-{{ item.status | item_status_style }}">{{ item.status | item_status }}</span>
+        </a>
+        <div class="item-body">
+          <a class="item-title" href="{{ url_for('item.detail', item_id=item.id) }}">{{ item.title }}</a>
+          <p class="item-price"><span class="price-symbol">¥</span>{{ item.price | price }}</p>
+          <p class="item-tags">
+            <span class="tag">{{ item.condition_level | condition }}</span>
+            <span class="muted small">{{ item.view_count }} 浏览</span>
+          </p>
+
+          <div class="order-foot" style="justify-content:flex-start;padding-top:10px">
+            {% if item.status in ('draft', 'pending', 'rejected', 'off_shelf') %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('item.edit', item_id=item.id) }}">编辑</a>
+            {% endif %}
+
+            {% if item.status in ('draft', 'rejected', 'off_shelf') %}
+            <form class="inline-form" method="post" action="{{ url_for('item.submit', item_id=item.id) }}">
+              {{ csrf() }}
+              <button class="btn btn-soft btn-sm" type="submit">提交审核</button>
+            </form>
+            {% endif %}
+
+            {% if item.status == 'on_sale' %}
+            <form class="inline-form" method="post" action="{{ url_for('item.off_shelf', item_id=item.id) }}"
+                  data-confirm="确认下架该商品？">
+              {{ csrf() }}
+              <button class="btn btn-ghost btn-sm" type="submit">下架</button>
+            </form>
+            {% endif %}
+
+            {% if item.status in ('draft', 'rejected', 'off_shelf') %}
+            <form class="inline-form" method="post" action="{{ url_for('item.delete', item_id=item.id) }}"
+                  data-confirm="确认删除该商品？删除后不可恢复。">
+              {{ csrf() }}
+              <button class="btn btn-ghost btn-sm" type="submit">删除</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    {{ pagination(page_obj, 'user.my_items', {'status': status}) }}
+    {% else %}
+    {{ empty('这里还没有商品', '发布你的第一件闲置吧') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

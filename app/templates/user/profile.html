@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import user_sidebar, csrf, star_row %}
+
+{% block title %}个人资料 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>个人资料</h1>
+    <p class="sub">完善资料有助于同校买家信任你</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ user_sidebar('profile') }}
+
+  <div>
+    <div class="panel">
+      <div class="panel-title">
+        <span>基本信息</span>
+        <span class="credit">信用分 {{ profile.credit_score }}</span>
+      </div>
+
+      <div class="seller-box" style="margin-bottom:20px">
+        <div class="avatar" style="width:52px;height:52px;font-size:19px">{{ profile.nickname[:1] }}</div>
+        <div style="flex:1">
+          <div class="seller-name" style="font-size:16px">{{ profile.nickname }}</div>
+          <div class="seller-meta">
+            {{ ROLE_TEXT.get(profile.role, profile.role) }}
+            · 平均 {{ summary.average }} 分（{{ summary.total }} 条评价）
+          </div>
+        </div>
+        {{ star_row(summary.average | round(0, 'floor') | int) }}
+      </div>
+
+      <form method="post" action="{{ url_for('user.update_profile') }}" class="form-grid">
+        {{ csrf() }}
+        <div class="form-row">
+          <div class="field">
+            <label>学号</label>
+            <input type="text" value="{{ profile.student_no }}" readonly>
+          </div>
+          <div class="field">
+            <label for="nickname">昵称</label>
+            <input type="text" id="nickname" name="nickname" maxlength="20" required
+                   value="{{ profile.nickname }}">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="campus">所在校区</label>
+            <select id="campus" name="campus">
+              <option value="">请选择</option>
+              {% for campus in ['东校区', '西校区', '南校区', '北校区'] %}
+              <option value="{{ campus }}" {% if profile.campus == campus %}selected{% endif %}>{{ campus }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="phone">手机号</label>
+            <input type="tel" id="phone" name="phone" value="{{ profile.phone }}"
+                   placeholder="用于交易联系">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="email">邮箱</label>
+          <input type="email" id="email" name="email" value="{{ profile.email }}"
+                 placeholder="example@school.edu.cn">
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">保存资料</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">修改密码</div>
+      <form method="post" action="{{ url_for('auth.change_password') }}" class="form-grid"
+            data-confirm="修改密码后需要重新登录，确认继续？">
+        {{ csrf() }}
+        <div class="form-row">
+          <div class="field">
+            <label for="old_password">原密码</label>
+            <input type="password" id="old_password" name="old_password" required
+                   autocomplete="current-password">
+          </div>
+          <div class="field">
+            <label for="new_password">新密码</label>
+            <input type="password" id="new_password" name="new_password" required
+                   placeholder="至少 6 位，含字母和数字" autocomplete="new-password">
+          </div>
+        </div>
+        <div class="field">
+          <label for="confirm_password">确认新密码</label>
+          <input type="password" id="confirm_password" name="confirm" required
+                 autocomplete="new-password">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" type="submit">修改密码</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

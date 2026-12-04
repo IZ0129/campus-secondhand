@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import admin_sidebar, pagination, empty %}
+
+{% block title %}操作日志 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>操作日志</h1>
+    <p class="sub">记录审核与管理的每一次动作，共 {{ page_obj.total }} 条</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ admin_sidebar('logs') }}
+
+  <div>
+    {% if page_obj.items %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>详情</th></tr>
+        </thead>
+        <tbody>
+          {% for log in page_obj.items %}
+          <tr>
+            <td class="muted small" style="white-space:nowrap">{{ log.created_at }}</td>
+            <td>{{ log.operator_nickname }}</td>
+            <td>{{ AUDIT_ACTION_TEXT.get(log.action, log.action) }}</td>
+            <td class="muted small">{{ log.target_type | target_type }} #{{ log.target_id }}</td>
+            <td class="muted">{{ log.detail or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page_obj, 'admin.logs') }}
+    {% else %}
+    {{ empty('还没有操作记录') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

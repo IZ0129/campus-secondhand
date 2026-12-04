@@ -1,0 +1,109 @@
+{# 公共组件：商品卡片、分页、状态标签、空状态 #}
+
+{% macro item_card(item, cover, show_status=false) %}
+<a class="item-card" href="{{ url_for('item.detail', item_id=item.id) }}">
+  <div class="item-cover">
+    {% if cover %}
+      <img src="{{ cover }}" alt="{{ item.title }}" loading="lazy">
+    {% else %}
+      <span class="cover-placeholder">{{ item.title[:1] }}</span>
+    {% endif %}
+    {% if show_status %}
+      <span class="status-chip status-{{ item.status | item_status_style }}">{{ item.status | item_status }}</span>
+    {% elif item.original_price and (item.original_price - item.price) >= 10000 %}
+      <span class="save-badge">省 {{ ((item.original_price - item.price) / 100) | round(0) | int }} 元</span>
+    {% endif %}
+  </div>
+  <div class="item-body">
+    <h3 class="item-title">{{ item.title }}</h3>
+    <p class="item-price">
+      <span class="price-symbol">¥</span>{{ item.price | price }}
+      {% if item.original_price %}
+      <span class="item-original">¥{{ item.original_price | price }}</span>
+      {% endif %}
+    </p>
+    <p class="item-tags">
+      <span class="tag">{{ item.condition_level | condition }}</span>
+      {% if item.campus %}<span class="tag tag-plain">{{ item.campus }}</span>{% endif %}
+    </p>
+    <p class="seller-line">
+      <span class="avatar-xs">{{ item.seller_nickname[:1] }}</span>
+      <span>{{ item.seller_nickname }}</span>
+      <span class="ago">{{ item.created_at | ago }}</span>
+    </p>
+  </div>
+</a>
+{% endmacro %}
+
+{% macro pagination(page_obj, endpoint, params={}) %}
+{% if page_obj.pages > 1 %}
+<nav class="pagination" aria-label="分页">
+  {% if page_obj.has_prev %}
+    <a class="page-link" href="{{ url_for(endpoint, page=page_obj.prev_num, **params) }}">上一页</a>
+  {% else %}
+    <span class="page-link disabled">上一页</span>
+  {% endif %}
+  {% for num in page_obj.iter_pages() %}
+    {% if num %}
+      <a class="page-link {% if num == page_obj.page %}active{% endif %}"
+         href="{{ url_for(endpoint, page=num, **params) }}">{{ num }}</a>
+    {% else %}
+      <span class="page-gap">…</span>
+    {% endif %}
+  {% endfor %}
+  {% if page_obj.has_next %}
+    <a class="page-link" href="{{ url_for(endpoint, page=page_obj.next_num, **params) }}">下一页</a>
+  {% else %}
+    <span class="page-link disabled">下一页</span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro empty(text, hint="") %}
+<div class="empty-state">
+  <p class="empty-title">{{ text }}</p>
+  {% if hint %}<p class="muted">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro csrf() %}
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+{% endmacro %}
+
+{% macro user_sidebar(active) %}
+<nav class="side-nav">
+  <a href="{{ url_for('user.profile') }}" class="{{ 'active' if active == 'profile' }}">个人资料</a>
+  <a href="{{ url_for('user.my_items') }}" class="{{ 'active' if active == 'items' }}">我的发布</a>
+  <a href="{{ url_for('order.my_orders', side='buy') }}" class="{{ 'active' if active == 'buy' }}">我买到的</a>
+  <a href="{{ url_for('order.my_orders', side='sell') }}" class="{{ 'active' if active == 'sell' }}">我卖出的</a>
+  <div class="side-divider"></div>
+  <a href="{{ url_for('user.messages') }}" class="{{ 'active' if active == 'messages' }}">消息中心</a>
+  <a href="{{ url_for('user.reviews') }}" class="{{ 'active' if active == 'reviews' }}">收到的评价</a>
+  <a href="{{ url_for('user.reports') }}" class="{{ 'active' if active == 'reports' }}">我的举报</a>
+</nav>
+{% endmacro %}
+
+{% macro star_row(rating) %}
+<span class="stars">
+  {%- for i in range(1, 6) -%}
+  <span class="{{ 'off' if i > rating }}">★</span>
+  {%- endfor -%}
+</span>
+{% endmacro %}
+
+{% macro admin_sidebar(active) %}
+{% set user = current_user() %}
+<nav class="side-nav">
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if active == 'dashboard' }}">审核工作台</a>
+  <a href="{{ url_for('admin.items') }}" class="{{ 'active' if active == 'items' }}">商品审核</a>
+  <a href="{{ url_for('admin.reports') }}" class="{{ 'active' if active == 'reports' }}">举报处理</a>
+  {% if user and user.role == 'admin' %}
+  <div class="side-divider"></div>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if active == 'users' }}">用户管理</a>
+  <a href="{{ url_for('admin.categories') }}" class="{{ 'active' if active == 'categories' }}">分类管理</a>
+  <a href="{{ url_for('admin.orders') }}" class="{{ 'active' if active == 'orders' }}">订单总览</a>
+  <a href="{{ url_for('admin.logs') }}" class="{{ 'active' if active == 'logs' }}">操作日志</a>
+  {% endif %}
+</nav>
+{% endmacro %}

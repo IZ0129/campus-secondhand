@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import admin_sidebar, pagination, empty, csrf %}
+
+{% block title %}举报处理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>举报处理</h1>
+    <p class="sub">受理后会按对象类型自动处置：商品下架、用户封禁或留言隐藏</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ admin_sidebar('reports') }}
+
+  <div>
+    <form class="filter-bar" method="get" action="{{ url_for('admin.reports') }}">
+      <a class="chip {% if status == 'pending' %}active{% endif %}"
+         href="{{ url_for('admin.reports', status='pending') }}">待处理</a>
+      <a class="chip {% if status == 'accepted' %}active{% endif %}"
+         href="{{ url_for('admin.reports', status='accepted') }}">已受理</a>
+      <a class="chip {% if status == 'rejected' %}active{% endif %}"
+         href="{{ url_for('admin.reports', status='rejected') }}">已驳回</a>
+      <a class="chip {% if status == '' %}active{% endif %}"
+         href="{{ url_for('admin.reports', status='') }}">全部</a>
+
+      <div class="filter-extra">
+        <select name="type" onchange="this.form.submit()">
+          <option value="">全部对象</option>
+          {% for code, label in target_types.items() %}
+          <option value="{{ code }}" {% if target_type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <input type="hidden" name="status" value="{{ status }}">
+        <input type="text" name="q" value="{{ keyword }}" placeholder="搜索理由或举报人" style="width:160px">
+        <button class="btn btn-ghost btn-sm" type="submit">搜索</button>
+      </div>
+    </form>
+
+    {% if page_obj.items %}
+    <div style="display:grid;gap:12px">
+      {% for report in page_obj.items %}
+      <article class="panel" style="padding:16px 18px">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+          <div>
+            <span class="status-pill status-{{ 'warning' if report.status == 'pending' else ('success' if report.status == 'accepted' else 'muted') }}">
+              {{ report.status | report_status }}
+            </span>
+            <span class="tag" style="margin-left:6px">
+              {% if report.target_type == 'item' %}商品{% elif report.target_type == 'user' %}用户{% else %}留言{% endif %}
+              #{{ report.target_id }}
+            </span>
+            {% if report.target_type == 'item' %}
+            <a class="small" style="color:var(--brand-dark);margin-left:8px"
+               href="{{ url_for('item.detail', item_id=report.target_id) }}">打开商品</a>
+            {% endif %}
+          </div>
+          <span class="muted small">{{ report.created_at }}</span>
+        </div>
+
+        <p style="font-size:14px;margin-bottom:4px">
+          <strong>理由：</strong>{{ report.reason }}
+        </p>
+        {% if report.description %}
+        <p class="muted" style="font-size:13.5px;margin-bottom:4px">说明：{{ report.description }}</p>
+        {% endif %}
+        <p class="muted small">举报人：{{ report.reporter_nickname }}</p>
+
+        {% if report.status == 'pending' %}
+        <form method="post" action="{{ url_for('admin.handle_report', report_id=report.id) }}"
+              style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          {{ csrf() }}
+          <input type="text" name="note" required maxlength="200" placeholder="处理意见（必填）"
+                 style="flex:1;min-width:200px">
+          <button class="btn btn-danger btn-sm" type="submit" name="decision" value="accepted">受理并处置</button>
+          <button class="btn btn-ghost btn-sm" type="submit" name="decision" value="rejected">驳回举报</button>
+        </form>
+        {% else %}
+        <p class="muted small" style="margin-top:10px">
+          处理人：{{ report.handler_nickname or '—' }}
+          · 意见：{{ report.handle_note or '—' }}
+          · {{ report.handled_at or '' }}
+        </p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {{ pagination(page_obj, 'admin.reports', {'status': status, 'type': target_type, 'q': keyword}) }}
+    {% else %}
+    {{ empty('没有符合条件的举报') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

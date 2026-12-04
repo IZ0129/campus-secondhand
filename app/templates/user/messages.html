@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import user_sidebar, pagination, empty, csrf %}
+
+{% block title %}消息中心 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>消息中心</h1>
+    <p class="sub">订单、审核、举报与评价通知都会出现在这里</p>
+  </div>
+  <form method="post" action="{{ url_for('user.read_all_messages') }}">
+    {{ csrf() }}
+    <button class="btn btn-ghost btn-sm" type="submit">全部标为已读</button>
+  </form>
+</div>
+
+<div class="layout-sidebar">
+  {{ user_sidebar('messages') }}
+
+  <div>
+    <div class="filter-bar">
+      <a class="chip {% if not unread_only %}active{% endif %}"
+         href="{{ url_for('user.messages') }}">全部消息</a>
+      <a class="chip {% if unread_only %}active{% endif %}"
+         href="{{ url_for('user.messages', unread=1) }}">只看未读{% if unread_count %}（{{ unread_count }}）{% endif %}</a>
+    </div>
+
+    {% if page_obj.items %}
+    <div class="notice-list">
+      {% for notice in page_obj.items %}
+      <div class="notice {% if not notice.is_read %}unread{% endif %}">
+        <div class="notice-icon">
+          {% if notice.type == 'order' %}单
+          {% elif notice.type == 'audit' %}审
+          {% elif notice.type == 'report' %}报
+          {% elif notice.type == 'review' %}评
+          {% elif notice.type == 'comment' %}言
+          {% else %}讯{% endif %}
+        </div>
+        <div class="notice-body">
+          <div class="notice-title">{{ notice.title }}</div>
+          <div class="notice-text">{{ notice.content }}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="notice-time">{{ notice.created_at | ago }}</span>
+          <form method="post" action="{{ url_for('user.read_message', notice_id=notice.id) }}">
+            {{ csrf() }}
+            <input type="hidden" name="link" value="{{ notice.link }}">
+            <button class="btn btn-ghost btn-sm" type="submit">查看</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {{ pagination(page_obj, 'user.messages', {'unread': '1' if unread_only else ''}) }}
+    {% else %}
+    {{ empty('暂无消息') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

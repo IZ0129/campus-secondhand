@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+
+{% block title %}订单 {{ order.order_no }} · {{ site_name }}{% endblock %}
+
+{% macro star_row(rating) -%}
+<span class="stars">
+  {%- for i in range(1, 6) -%}
+  <span class="{% if i > rating %}off{% endif %}">★</span>
+  {%- endfor -%}
+</span>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>订单详情</h1>
+    <p class="sub mono">{{ order.order_no }}</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('order.my_orders', side='buy' if is_buyer else 'sell') }}">返回订单列表</a>
+</div>
+
+<div class="layout-2col">
+  <div>
+    <div class="panel">
+      <div class="panel-title">
+        <span>交易状态</span>
+        <span class="status-pill status-{{ order.status | order_status_style }}">{{ order.status | order_status }}</span>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-item done">
+          <span class="timeline-dot"></span>
+          <div>
+            <div class="timeline-text">买家下单</div>
+            <div class="timeline-time">{{ order.created_at }}</div>
+          </div>
+        </div>
+        <div class="timeline-item {% if order.confirmed_at %}done{% endif %}">
+          <span class="timeline-dot"></span>
+          <div>
+            <div class="timeline-text">卖家确认</div>
+            <div class="timeline-time">{{ order.confirmed_at or '待卖家确认' }}</div>
+          </div>
+        </div>
+        <div class="timeline-item {% if order.completed_at %}done{% endif %}">
+          <span class="timeline-dot"></span>
+          <div>
+            <div class="timeline-text">买家确认收货，交易完成</div>
+            <div class="timeline-time">{{ order.completed_at or '待完成' }}</div>
+          </div>
+        </div>
+        {% if order.closed_at and order.status in ('cancelled', 'rejected') %}
+        <div class="timeline-item done">
+          <span class="timeline-dot"></span>
+          <div>
+            <div class="timeline-text">
+              {{ '订单已取消' if order.status == 'cancelled' else '卖家拒绝交易' }}
+              {% if order.cancel_reason %}：{{ order.cancel_reason }}{% endif %}
+            </div>
+            <div class="timeline-time">{{ order.closed_at }}</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if order.buyer_remark %}
+      <div class="hint-box">买家留言：{{ order.buyer_remark }}</div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">商品信息</div>
+      <div class="order-main">
+        <div class="order-thumb">
+          {% if order.item_cover %}<img src="{{ order.item_cover }}" alt="{{ order.item_title }}">
+          {% else %}{{ order.item_title[:1] }}{% endif %}
+        </div>
+        <div>
+          <a class="order-item-title" href="{{ url_for('item.detail', item_id=order.item_id) }}">
+            {{ order.item_title }}
+          </a>
+          <div class="muted small">卖家 {{ order.seller_nickname }} · 买家 {{ order.buyer_nickname }}</div>
+        </div>
+        <div class="order-amount">¥{{ order.amount | price }}</div>
+      </div>
+      <p class="muted small" style="margin-top:12px">
+        线下交易请当面验货，确认无误后再点「确认收货」。平台不处理任何线上转账。
+      </p>
+    </div>
+
+    <div class="panel" id="review">
+      <div class="panel-title">交易评价</div>
+
+      {% if reviews %}
+      <div style="display:grid;gap:14px">
+        {% for review in reviews %}
+        <div class="comment">
+          <div class="avatar">{{ review.from_nickname[:1] }}</div>
+          <div>
+            <div class="comment-head">
+              <span class="comment-name">{{ review.from_nickname }}</span>
+              {{ star_row(review.rating) }}
+              <span class="comment-time">{{ review.created_at | ago }}</span>
+            </div>
+            <div class="comment-body">{{ review.content or '（未填写文字评价）' }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% elif can_review %}
+      <form method="post" action="{{ url_for('order.review', order_id=order.id) }}" class="form-grid">
+        {{ csrf() }}
+        <div class="field">
+          <label>评分</label>
+          <div class="rating-input">
+            {% for value in [5, 4, 3, 2, 1] %}
+            <input type="radio" id="rating-{{ value }}" name="rating" value="{{ value }}"
+                   {% if value == 5 %}checked{% endif %} required>
+            <label for="rating-{{ value }}" title="{{ value }} 星">★</label>
+            {% endfor %}
+          </div>
+          <span class="hint">5 星为非常满意，1 星为非常不满意</span>
+        </div>
+        <div class="field">
+          <label for="content">评价内容（选填）</label>
+          <textarea id="content" name="content" rows="3" maxlength="300"
+                    placeholder="描述交易体验，帮助其他同学判断"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">提交评价</button>
+        </div>
+      </form>
+      {% elif order.status == 'completed' %}
+      <p class="muted">你已完成评价，感谢反馈。</p>
+      {% else %}
+      <p class="muted">交易完成后可以评价对方。</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside>
+    <div class="panel">
+      <div class="panel-title">操作</div>
+      <div class="action-stack">
+        {% if is_seller and order.status == 'created' %}
+        <form method="post" action="{{ url_for('order.confirm', order_id=order.id) }}">
+          {{ csrf() }}
+          <button class="btn btn-primary btn-block" type="submit">确认订单</button>
+        </form>
+        <form method="post" action="{{ url_for('order.reject', order_id=order.id) }}"
+              data-confirm="确认拒绝这笔订单？商品会重新上架。">
+          {{ csrf() }}
+          <input type="hidden" name="reason" value="卖家拒绝交易">
+          <button class="btn btn-ghost btn-block" type="submit">拒绝交易</button>
+        </form>
+        {% endif %}
+
+        {% if is_buyer and order.status == 'confirmed' %}
+        <form method="post" action="{{ url_for('order.complete', order_id=order.id) }}"
+              data-confirm="确认已收到商品并完成交易？确认后不可撤销。">
+          {{ csrf() }}
+          <button class="btn btn-primary btn-block" type="submit">确认收货</button>
+        </form>
+        {% endif %}
+
+        {% if is_buyer and order.status in ('created', 'confirmed') %}
+        <form method="post" action="{{ url_for('order.cancel', order_id=order.id) }}"
+              data-confirm="确认取消订单？商品会重新上架。">
+          {{ csrf() }}
+          <input type="hidden" name="reason" value="买家主动取消">
+          <button class="btn btn-ghost btn-block" type="submit">取消订单</button>
+        </form>
+        {% endif %}
+
+        {% if order.status in ('completed', 'cancelled', 'rejected') %}
+        <p class="muted small">该订单已结束，无可用操作。</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">金额</div>
+      <p class="detail-price" style="font-size:26px">
+        <span class="price-symbol">¥</span>{{ order.amount | price }}
+      </p>
+      <p class="muted small" style="margin-top:8px">线下当面支付，平台不代收货款</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import user_sidebar, pagination, empty %}
+
+{% block title %}我的举报 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的举报</h1>
+    <p class="sub">共 {{ page_obj.total }} 条举报记录</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ user_sidebar('reports') }}
+
+  <div>
+    {% if page_obj.items %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>对象类型</th>
+            <th>对象编号</th>
+            <th>举报理由</th>
+            <th>补充说明</th>
+            <th>状态</th>
+            <th>处理结果</th>
+            <th>提交时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for report in page_obj.items %}
+          <tr>
+            <td>
+              {% if report.target_type == 'item' %}商品
+              {% elif report.target_type == 'user' %}用户
+              {% else %}留言{% endif %}
+            </td>
+            <td class="mono">#{{ report.target_id }}</td>
+            <td>{{ report.reason }}</td>
+            <td class="muted">{{ report.description or '—' }}</td>
+            <td>
+              <span class="status-pill status-{{ 'warning' if report.status == 'pending' else ('success' if report.status == 'accepted' else 'muted') }}">
+                {{ report.status | report_status }}
+              </span>
+            </td>
+            <td class="muted">{{ report.handle_note or '—' }}</td>
+            <td class="muted small">{{ report.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page_obj, 'user.reports') }}
+    {% else %}
+    {{ empty('还没有举报记录', '发现违规商品或用户可以点进详情页举报') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

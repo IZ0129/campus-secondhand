@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+
+{% block title %}{% if mode == 'edit' %}编辑商品{% else %}发布闲置{% endif %} · {{ site_name }}{% endblock %}
+
+{% macro price_value(raw) -%}
+{%- if raw is number -%}{{ raw | price }}{%- else -%}{{ raw or '' }}{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if mode == 'edit' %}编辑商品{% else %}发布闲置{% endif %}</h1>
+    <p class="sub">信息写清楚更容易成交；发布后需经审核员审核才会展示</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('user.my_items') }}">返回我的发布</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="panel" style="max-width:760px">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field">
+      <label for="title">商品标题</label>
+      <input type="text" id="title" name="title" maxlength="60" required
+             value="{{ form.get('title', '') }}" placeholder="例如：九成新《数据结构》教材，无笔记">
+      <span class="hint">4~60 个字符，写清品类和成色</span>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="category_id">分类</label>
+        <select id="category_id" name="category_id" required>
+          <option value="">请选择分类</option>
+          {% for category in categories %}
+          <option value="{{ category.id }}"
+                  {% if form.get('category_id')|string == category.id|string %}selected{% endif %}>
+            {{ category.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="condition_level">成色</label>
+        <select id="condition_level" name="condition_level" required>
+          {% for code, label in CONDITION_TEXT.items() %}
+          <option value="{{ code }}" {% if form.get('condition_level') == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="price">售价（元）</label>
+        <input type="number" id="price" name="price" min="0.01" step="0.01" required
+               value="{{ price_value(form.get('price')) }}" placeholder="例如 35">
+      </div>
+      <div class="field">
+        <label for="original_price">原价（元，选填）</label>
+        <input type="number" id="original_price" name="original_price" min="0" step="0.01"
+               value="{{ price_value(form.get('original_price')) }}" placeholder="例如 68">
+        <span class="hint">填写后详情页会显示折扣对比</span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="campus">所在校区</label>
+        <select id="campus" name="campus" required>
+          <option value="">请选择校区</option>
+          {% for campus in campuses %}
+          <option value="{{ campus }}" {% if form.get('campus') == campus %}selected{% endif %}>{{ campus }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="trade_place">期望交易地点</label>
+        <input type="text" id="trade_place" name="trade_place" maxlength="60" required
+               value="{{ form.get('trade_place', '') }}" placeholder="例如：图书馆一楼大厅">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="description">商品描述</label>
+      <textarea id="description" name="description" rows="5" maxlength="2000" required
+                placeholder="说明使用时长、瑕疵、配件、是否可小刀…（10~2000 字）">{{ form.get('description', '') }}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="images">商品图片</label>
+      <input type="file" id="images" name="images" accept="image/*" multiple data-image-input>
+      <span class="hint">最多 4 张，单张不超过 5MB，支持 png / jpg / gif / webp</span>
+      <div class="image-preview" data-image-preview></div>
+
+      {% if mode == 'edit' and images %}
+      <div style="margin-top:10px">
+        <span class="hint">当前图片（选择新图片会替换全部旧图）</span>
+        <div class="image-preview">
+          {% for image in images %}
+          <img src="{{ image.path }}" alt="已有图片 {{ loop.index }}">
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      {% if mode == 'edit' %}
+      <button class="btn btn-primary" type="submit">保存修改</button>
+      <a class="btn btn-ghost" href="{{ url_for('item.detail', item_id=item.id) }}">取消</a>
+      {% else %}
+      <button class="btn btn-primary" type="submit" name="action" value="publish">提交审核</button>
+      <button class="btn btn-ghost" type="submit" name="action" value="draft">保存草稿</button>
+      {% endif %}
+    </div>
+  </div>
+</form>
+{% endblock %}

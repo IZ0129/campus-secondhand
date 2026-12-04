@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import admin_sidebar, pagination, empty, csrf %}
+
+{% block title %}用户管理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>用户管理</h1>
+    <p class="sub">封禁后该用户立即无法登录，已发布的商品保留但不可交易</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ admin_sidebar('users') }}
+
+  <div>
+    <form class="filter-bar" method="get" action="{{ url_for('admin.users') }}">
+      <div class="filter-extra" style="margin-left:0">
+        <select name="role" onchange="this.form.submit()">
+          <option value="">全部角色</option>
+          {% for code in ['student', 'auditor', 'admin'] %}
+          <option value="{{ code }}" {% if role == code %}selected{% endif %}>{{ ROLE_TEXT.get(code) }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" onchange="this.form.submit()">
+          <option value="">全部状态</option>
+          <option value="active" {% if status == 'active' %}selected{% endif %}>正常</option>
+          <option value="banned" {% if status == 'banned' %}selected{% endif %}>已封禁</option>
+        </select>
+        <input type="text" name="q" value="{{ keyword }}" placeholder="学号或昵称" style="width:160px">
+        <button class="btn btn-ghost btn-sm" type="submit">搜索</button>
+      </div>
+    </form>
+
+    {% if page_obj.items %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>学号</th><th>昵称</th><th>角色</th><th>信用分</th>
+            <th>状态</th><th>注册时间</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in page_obj.items %}
+          <tr>
+            <td class="mono">{{ user.student_no }}</td>
+            <td><a href="{{ url_for('user.public_profile', user_id=user.id) }}">{{ user.nickname }}</a></td>
+            <td>
+              <form class="inline-form" method="post"
+                    action="{{ url_for('admin.set_role', user_id=user.id) }}">
+                {{ csrf() }}
+                <select name="role" onchange="this.form.submit()" style="width:96px;padding:4px 8px;font-size:13px">
+                  {% for code in ['student', 'auditor', 'admin'] %}
+                  <option value="{{ code }}" {% if user.role == code %}selected{% endif %}>
+                    {{ ROLE_TEXT.get(code) }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+            <td>{{ user.credit_score }}</td>
+            <td>
+              <span class="status-pill status-{{ 'danger' if user.status == 'banned' else 'success' }}">
+                {{ '已封禁' if user.status == 'banned' else '正常' }}
+              </span>
+            </td>
+            <td class="muted small">{{ user.created_at }}</td>
+            <td>
+              <div class="actions">
+                {% if user.status == 'active' and user.role != 'admin' %}
+                <details class="reply-box">
+                  <summary>封禁</summary>
+                  <form method="post" action="{{ url_for('admin.ban_user', user_id=user.id) }}"
+                        style="display:flex;gap:6px;margin-top:6px">
+                    {{ csrf() }}
+                    <input type="text" name="reason" required maxlength="100"
+                           placeholder="封禁原因" style="width:140px">
+                    <button class="btn btn-danger btn-sm" type="submit">确认</button>
+                  </form>
+                </details>
+                {% elif user.status == 'banned' %}
+                <form class="inline-form" method="post"
+                      action="{{ url_for('admin.unban_user', user_id=user.id) }}">
+                  {{ csrf() }}
+                  <button class="btn btn-soft btn-sm" type="submit">解封</button>
+                </form>
+                {% else %}
+                <span class="muted small">—</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page_obj, 'admin.users', {'role': role, 'status': status, 'q': keyword}) }}
+    {% else %}
+    {{ empty('没有符合条件的用户') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

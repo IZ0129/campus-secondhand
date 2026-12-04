@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+{% set user = current_user() %}
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="{{ url_for('item.index') }}">
+      <span class="brand-mark">二</span>
+      <span class="brand-text">{{ site_name }}</span>
+    </a>
+
+    <nav class="main-nav">
+      <a href="{{ url_for('item.index') }}" class="nav-link">商品市集</a>
+      {% if user and user.role in ('auditor', 'admin') %}
+      <a href="{{ url_for('admin.dashboard') }}" class="nav-link">审核台</a>
+      {% endif %}
+      {% if user and user.role == 'admin' %}
+      <a href="{{ url_for('admin.users') }}" class="nav-link">用户管理</a>
+      <a href="{{ url_for('admin.categories') }}" class="nav-link">分类</a>
+      {% endif %}
+    </nav>
+
+    <form class="header-search" action="{{ url_for('item.index') }}" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索教材、自行车、电子产品"
+             value="{{ request.args.get('q', '') }}" aria-label="搜索商品">
+      <button type="submit" aria-label="搜索">搜索</button>
+    </form>
+
+    <div class="header-actions">
+      {% if user %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('item.publish') }}">发布闲置</a>
+        <a class="icon-link" href="{{ url_for('user.messages') }}">
+          消息{% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}
+        </a>
+        <div class="user-menu">
+          <button type="button" class="user-trigger" data-menu-toggle>
+            {{ user.nickname }}<span class="caret"></span>
+          </button>
+          <div class="dropdown" data-menu>
+            <a href="{{ url_for('user.profile') }}">个人资料</a>
+            <a href="{{ url_for('user.my_items') }}">我的发布</a>
+            <a href="{{ url_for('order.my_orders', side='buy') }}">我买到的</a>
+            <a href="{{ url_for('order.my_orders', side='sell') }}">我卖出的</a>
+            <a href="{{ url_for('user.reviews') }}">收到的评价</a>
+            <a href="{{ url_for('user.reports') }}">我的举报</a>
+            <div class="dropdown-divider"></div>
+            <a href="{{ url_for('auth.logout') }}">退出登录</a>
+          </div>
+        </div>
+      {% else %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">登录</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">注册</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="container flash-wrap">
+    {% for category, message in messages %}
+    <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="container main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <strong>{{ site_name }}</strong>
+      <p class="muted">让闲置在校园里流动起来</p>
+    </div>
+    <p class="muted small">校园内交易 · 当面验货</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

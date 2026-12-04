@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}登录 · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <aside class="auth-aside">
+    <a class="brand" href="{{ url_for('item.index') }}">
+      <span class="brand-mark">二</span>
+      <span class="brand-text">{{ site_name }}</span>
+    </a>
+    <h2>把闲置交给<br>更需要的同学</h2>
+    <p>校内实名、当面验货、不收一分手续费。毕业季的旧物，也许正是别人找了一学期的东西。</p>
+    <ul class="auth-points">
+      <li>学号认证，仅同校可见</li>
+      <li>商品先审后发，减少踩坑</li>
+      <li>交易节点全程留痕</li>
+    </ul>
+  </aside>
+
+  <div class="auth-form-wrap">
+    <h1>登录</h1>
+    <p class="muted">用学号进入校园市集</p>
+
+    <form method="post" class="form-grid" style="margin-top:24px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="student_no">学号</label>
+        <input type="text" id="student_no" name="student_no" value="{{ student_no or '' }}"
+               placeholder="请输入学号" required autocomplete="username" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">密码</label>
+        <input type="password" id="password" name="password"
+               placeholder="请输入密码" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">登录</button>
+    </form>
+
+    <p class="auth-switch">
+      还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a>
+    </p>
+    <p class="auth-switch" style="margin-top:6px">
+      <span class="muted small">演示账号 20210002 / Student123</span>
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, csrf %}
+
+{% block title %}{{ item.title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+  <!-- 左侧图集 -->
+  <div>
+    <div data-gallery>
+      <div class="gallery-main">
+        {% if images %}
+        <img data-gallery-main src="{{ images[0].path }}" alt="{{ item.title }}">
+        {% else %}
+        <div class="cover-placeholder">{{ item.title[:1] }}</div>
+        {% endif %}
+      </div>
+      {% if images|length > 1 %}
+      <div class="gallery-thumbs">
+        {% for image in images %}
+        <button type="button" data-thumb data-src="{{ image.path }}"
+                class="{% if loop.first %}active{% endif %}" aria-label="查看第 {{ loop.index }} 张图">
+          <img src="{{ image.path }}" alt="{{ item.title }} 图 {{ loop.index }}">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="panel" style="margin-top:20px">
+      <h2 class="section-title">商品描述</h2>
+      <p style="white-space:pre-wrap;line-height:1.75">{{ item.description }}</p>
+    </div>
+
+    <div class="panel" id="comments">
+      <h2 class="section-title">留言咨询 <span class="count">{{ comment_count }} 条</span></h2>
+
+      {% if current_user() %}
+      <form method="post" action="{{ url_for('item.comment', item_id=item.id) }}" class="form-grid"
+            style="margin-bottom:20px">
+        {{ csrf() }}
+        <div class="field">
+          <textarea name="content" rows="3" maxlength="300" required
+                    placeholder="问问成色、配件、能否小刀…（2~300 字）"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" type="submit">发表留言</button>
+        </div>
+      </form>
+      {% else %}
+      <p class="muted" style="margin-bottom:18px">
+        <a href="{{ url_for('auth.login') }}" style="color:var(--brand-dark)">登录</a> 后可以留言咨询卖家
+      </p>
+      {% endif %}
+
+      {% if comments %}
+      <div class="comment-list">
+        {% for comment in comments %}
+        <article class="comment {% if comment.parent_id %}comment-reply-item{% endif %}">
+          <div class="avatar">{{ comment.nickname[:1] }}</div>
+          <div>
+            <div class="comment-head">
+              <span class="comment-name">{{ comment.nickname }}</span>
+              {% if comment.role == 'admin' %}<span class="tag">管理员</span>{% endif %}
+              {% if comment.role == 'auditor' %}<span class="tag tag-info">审核员</span>{% endif %}
+              {% if item.seller_id == comment.user_id %}<span class="tag tag-warn">卖家</span>{% endif %}
+              <span class="comment-time">{{ comment.created_at | ago }}</span>
+            </div>
+            <div class="comment-body">
+              {% if comment.reply_to %}<span class="reply-to">回复 @{{ comment.reply_to }}：</span>{% endif %}{{ comment.content }}
+            </div>
+
+            {% if current_user() %}
+            <details class="reply-box">
+              <summary>回复</summary>
+              <form class="reply-form" method="post" action="{{ url_for('item.comment', item_id=item.id) }}">
+                {{ csrf() }}
+                <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                <input type="text" name="content" maxlength="300" required placeholder="回复 @{{ comment.nickname }}">
+                <button class="btn btn-ghost btn-sm" type="submit">发送</button>
+              </form>
+            </details>
+            {% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">还没有人留言，来问第一个问题吧。</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 右侧信息与操作 -->
+  <aside>
+    <div class="panel">
+      <p style="margin-bottom:10px">
+        <span class="status-pill status-{{ item.status | item_status_style }}">{{ item.status | item_status }}</span>
+        <span class="muted small" style="margin-left:6px">{{ item.view_count }} 次浏览</span>
+      </p>
+
+      <h1 class="detail-title">{{ item.title }}</h1>
+
+      <p class="detail-price">
+        <span class="price-symbol">¥</span>{{ item.price | price }}
+        {% if item.original_price %}
+        <span class="item-original">原价 ¥{{ item.original_price | price }}</span>
+        {% endif %}
+      </p>
+
+      <dl class="meta-list">
+        <div><dt>成色</dt><dd>{{ item.condition_level | condition }}</dd></div>
+        <div><dt>分类</dt><dd>{{ item.category_name }}</dd></div>
+        <div><dt>校区</dt><dd>{{ item.campus }}</dd></div>
+        <div><dt>交易地点</dt><dd>{{ item.trade_place }}</dd></div>
+        <div><dt>发布时间</dt><dd>{{ item.created_at }}</dd></div>
+      </dl>
+
+      <a class="seller-box" href="{{ url_for('user.public_profile', user_id=seller.id) }}">
+        <div class="avatar">{{ seller.nickname[:1] }}</div>
+        <div style="flex:1">
+          <div class="seller-name">{{ seller.nickname }}</div>
+          <div class="seller-meta">{{ seller.campus or '未填写校区' }}</div>
+        </div>
+        <span class="credit">信用 {{ seller.credit_score }}</span>
+      </a>
+
+      {% if item.status == 'rejected' and item.reject_reason %}
+      <div class="hint-box" style="margin-bottom:14px">
+        审核未通过：{{ item.reject_reason }}
+      </div>
+      {% endif %}
+
+      {% if is_owner %}
+        <div class="action-stack">
+          {% if item.status in ('draft', 'rejected', 'off_shelf') %}
+          <form method="post" action="{{ url_for('item.submit', item_id=item.id) }}">
+            {{ csrf() }}
+            <button class="btn btn-primary btn-block" type="submit">提交审核</button>
+          </form>
+          {% endif %}
+          {% if item.status in ('draft', 'pending', 'rejected', 'off_shelf') %}
+          <a class="btn btn-ghost btn-block" href="{{ url_for('item.edit', item_id=item.id) }}">编辑商品</a>
+          {% endif %}
+          {% if item.status == 'on_sale' %}
+          <form method="post" action="{{ url_for('item.off_shelf', item_id=item.id) }}"
+                data-confirm="确认下架该商品？下架后买家将无法看到它。">
+            {{ csrf() }}
+            <button class="btn btn-ghost btn-block" type="submit">下架商品</button>
+          </form>
+          {% endif %}
+          <p class="muted small" style="text-align:center">这是你发布的商品</p>
+        </div>
+
+      {% elif item.status == 'on_sale' %}
+        {% if current_user() %}
+        <form class="buy-box" method="post" action="{{ url_for('item.place_order', item_id=item.id) }}"
+              data-confirm="确认下单？下单后商品会为你锁定，等待卖家确认。">
+          {{ csrf() }}
+          <h3>想要这件闲置</h3>
+          <div class="field">
+            <label for="remark">给卖家留言（选填）</label>
+            <textarea id="remark" name="remark" rows="2" maxlength="200"
+                      placeholder="例如：明天下午三点在图书馆门口交易可以吗"></textarea>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" style="margin-top:12px">立即下单</button>
+          <p class="muted small" style="margin-top:10px;text-align:center">
+            线下当面交易，请勿提前转账
+          </p>
+        </form>
+        {% else %}
+        <a class="btn btn-primary btn-block" href="{{ url_for('auth.login', next=request.path) }}">登录后下单</a>
+        {% endif %}
+
+      {% elif item.status == 'locked' %}
+        <div class="hint-box">
+          该商品已被下单，正在等待交易完成。若交易取消会自动恢复在售。
+        </div>
+      {% elif item.status == 'sold' %}
+        <div class="hint-box">这件闲置已经卖出，去看看别的吧。</div>
+      {% else %}
+        <div class="hint-box">该商品当前不可购买。</div>
+      {% endif %}
+
+      {% if current_user() and not is_owner %}
+      <button class="btn btn-ghost btn-block" type="button" style="margin-top:10px"
+              data-open-modal="report-modal">举报该商品</button>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">交易须知</div>
+      <ul class="tips">
+        <li>平台不代收货款，当面验货后再付款</li>
+        <li>下单后商品会为你锁定，等待卖家确认</li>
+        <li>尽量约在食堂、图书馆等人多的地方</li>
+        <li>发现违规商品，点上方「举报该商品」</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+{% if current_user() and not is_owner %}
+<dialog class="modal" id="report-modal">
+  <form method="post" action="{{ url_for('item.report', item_id=item.id) }}">
+    {{ csrf() }}
+    <div class="modal-head">举报商品</div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="reason">举报理由</label>
+        <select id="reason" name="reason" required>
+          {% for reason in ['虚假信息', '违禁物品', '价格欺诈', '骚扰辱骂', '涉嫌诈骗', '其他'] %}
+          <option value="{{ reason }}">{{ reason }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="description">补充说明（选填）</label>
+        <textarea id="description" name="description" rows="3" maxlength="300"
+                  placeholder="描述具体情况，便于审核员核实"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close-modal>取消</button>
+      <button class="btn btn-danger" type="submit">提交举报</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, pagination, empty %}
+
+{% block title %}{% if filters.keyword %}搜索 {{ filters.keyword }}{% else %}校园市集 · {{ site_name }}{% endif %}{% endblock %}
+
+{% block content %}
+{% if not browsing %}
+<section class="hero">
+  <div class="hero-main">
+    <span class="hero-badge">仅限校内 · 当面交易 · 无手续费</span>
+    <h1 class="hero-title">让闲置<br>在校园里流动</h1>
+    <p class="hero-sub">教材、数码、自行车，同校同学的闲置，比全新的更划算。今天有 {{ stats.on_sale }} 件在等你。</p>
+
+    <form class="hero-search" method="get" action="{{ url_for('item.index') }}" role="search">
+      <input type="search" name="q" placeholder="搜教材、显示器、自行车…" aria-label="搜索商品">
+      <button type="submit">搜索</button>
+    </form>
+
+    <div class="hero-tags">
+      <span class="muted small">大家在搜</span>
+      {% for word in ['教材', '显示器', '自行车', '耳机'] %}
+      <a class="hero-tag" href="{{ url_for('item.index', q=word) }}">{{ word }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="hero-stats">
+      <div><strong>{{ stats.on_sale }}</strong><span>件在售</span></div>
+      <div><strong>{{ categories|length }}</strong><span>个分类</span></div>
+      <div><strong>{{ stats.deals }}</strong><span>笔成交</span></div>
+    </div>
+  </div>
+
+  <div class="hero-collage" aria-hidden="true">
+    {% for item in page_obj.items[:4] %}
+      {% if covers.get(item.id) %}
+      <a class="collage-cell" href="{{ url_for('item.detail', item_id=item.id) }}">
+        <img src="{{ covers[item.id][0] }}" alt="{{ item.title }}" loading="lazy">
+        <span class="collage-price">¥{{ item.price | price }}</span>
+      </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+
+<section class="cat-strip">
+  <a class="cat-card" href="{{ url_for('item.index') }}">
+    <span class="cat-icon">全</span>
+    <span class="cat-name">全部</span>
+    <span class="cat-count">{{ stats.on_sale }} 件</span>
+  </a>
+  {% for category in categories %}
+  <a class="cat-card {% if filters.category_id == category.id %}active{% endif %}"
+     href="{{ url_for('item.index', category=category.id) }}">
+    <span class="cat-icon">{{ category.icon or category.name[:1] }}</span>
+    <span class="cat-name">{{ category.name }}</span>
+    <span class="cat-count">{{ category_counts.get(category.id, 0) }} 件</span>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<div class="page-head">
+  <div>
+    <h1>
+      {% if filters.keyword %}搜索「{{ filters.keyword }}」
+      {% elif filters.category_id %}
+        {% for category in categories %}
+          {% if filters.category_id == category.id %}{{ category.name }}{% endif %}
+        {% endfor %}
+      {% elif filters.condition or filters.min_price is not none or filters.max_price is not none %}筛选结果
+      {% else %}全部闲置{% endif %}
+    </h1>
+    <p class="sub">共 {{ page_obj.total }} 件符合条件的闲置</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('item.index') }}">清除筛选</a>
+</div>
+{% endif %}
+
+<section class="market">
+  {% if not browsing %}
+  <div class="market-head">
+    <div>
+      <h2>最新上架</h2>
+      <p class="muted small">同校交易，先到先得</p>
+    </div>
+    <a class="market-more" href="{{ url_for('item.index') }}?sort=hot">按热度看 →</a>
+  </div>
+  {% endif %}
+
+  <form class="filter-bar" method="get" action="{{ url_for('item.index') }}">
+    <input type="hidden" name="q" value="{{ filters.keyword }}">
+    <input type="hidden" name="category" value="{{ filters.category_id or '' }}">
+
+    <div class="filter-chips">
+      <a class="chip {% if not filters.category_id %}active{% endif %}"
+         href="{{ url_for('item.index', q=filters.keyword) }}">全部</a>
+      {% for category in categories %}
+      <a class="chip {% if filters.category_id == category.id %}active{% endif %}"
+         href="{{ url_for('item.index', category=category.id, q=filters.keyword) }}">{{ category.name }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="filter-extra">
+      <select name="condition" aria-label="成色" onchange="this.form.submit()">
+        <option value="">全部成色</option>
+        {% for code, label in CONDITION_TEXT.items() %}
+        <option value="{{ code }}" {% if filters.condition == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <div class="filter-price">
+        <input type="number" name="min_price" min="0" step="1" placeholder="最低价"
+               value="{{ request.args.get('min_price', '') }}" aria-label="最低价">
+        <span class="muted">—</span>
+        <input type="number" name="max_price" min="0" step="1" placeholder="最高价"
+               value="{{ request.args.get('max_price', '') }}" aria-label="最高价">
+      </div>
+
+      <select name="sort" aria-label="排序" onchange="this.form.submit()">
+        <option value="latest" {% if filters.sort == 'latest' %}selected{% endif %}>最新发布</option>
+        <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+        <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>价格从高到低</option>
+        <option value="hot" {% if filters.sort == 'hot' %}selected{% endif %}>最多浏览</option>
+      </select>
+
+      <button class="btn btn-primary btn-sm" type="submit">筛选</button>
+    </div>
+  </form>
+
+  {% if page_obj.items %}
+  <div class="result-bar">
+    <span class="muted small">共 <strong>{{ page_obj.total }}</strong> 件 · 第 {{ page_obj.page }}/{{ page_obj.pages }} 页</span>
+  </div>
+  <section class="item-grid">
+    {% for item in page_obj.items %}
+      {{ item_card(item, covers.get(item.id, []) and covers[item.id][0]) }}
+    {% endfor %}
+  </section>
+  {{ pagination(page_obj, 'item.index', {'q': filters.keyword, 'category': filters.category_id or '',
+                                          'condition': filters.condition, 'sort': filters.sort,
+                                          'min_price': request.args.get('min_price', ''),
+                                          'max_price': request.args.get('max_price', '')}) }}
+  {% else %}
+  {{ empty('没有找到符合条件的闲置', '换个关键词，或把价格区间放宽一点') }}
+  {% endif %}
+</section>
+{% endblock %}

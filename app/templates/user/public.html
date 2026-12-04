@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, pagination, empty, star_row %}
+
+{% block title %}{{ profile.nickname }} 的主页 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="panel" style="margin-bottom:20px">
+  <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+    <div class="avatar" style="width:64px;height:64px;font-size:24px">{{ profile.nickname[:1] }}</div>
+    <div style="flex:1;min-width:180px">
+      <h1 style="font-size:21px">{{ profile.nickname }}</h1>
+      <p class="muted small" style="margin-top:4px">
+        {{ profile.campus or '未填写校区' }} · {{ ROLE_TEXT.get(profile.role, profile.role) }}
+        · 加入于 {{ (profile.created_at or '')[:10] }}
+      </p>
+      <p style="margin-top:6px">
+        {{ star_row(summary.average | round(0, 'floor') | int) }}
+        <span class="muted small">{{ summary.average }} 分 · {{ summary.total }} 条评价</span>
+      </p>
+    </div>
+    <span class="credit" style="font-size:14px;padding:5px 12px">信用 {{ profile.credit_score }}</span>
+  </div>
+</div>
+
+<div class="page-head">
+  <div>
+    <h1 style="font-size:19px">在售闲置</h1>
+    <p class="sub">共 {{ page_obj.total }} 件</p>
+  </div>
+</div>
+
+{% if page_obj.items %}
+<section class="item-grid">
+  {% for item in page_obj.items %}
+    {{ item_card(item, covers.get(item.id, []) and covers[item.id][0]) }}
+  {% endfor %}
+</section>
+{{ pagination(page_obj, 'user.public_profile', {'user_id': profile.id}) }}
+{% else %}
+{{ empty('该同学暂时没有在售的闲置') }}
+{% endif %}
+{% endblock %}

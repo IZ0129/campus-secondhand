@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}注册 · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="auth-shell" style="max-width:980px">
+  <aside class="auth-aside">
+    <a class="brand" href="{{ url_for('item.index') }}">
+      <span class="brand-mark">二</span>
+      <span class="brand-text">{{ site_name }}</span>
+    </a>
+    <h2>三步处理掉<br>宿舍里的闲置</h2>
+    <p>发布 → 审核 → 成交。不用寄快递、不用付佣金，约在食堂门口就能完成一次交易。</p>
+    <ul class="auth-points">
+      <li>发布后由审核员人工过一遍</li>
+      <li>买家下单即锁定商品</li>
+      <li>完成交易后互评，积累信用</li>
+    </ul>
+  </aside>
+
+  <div class="auth-form-wrap">
+    <h1>注册账号</h1>
+    <p class="muted">使用真实学号注册，便于校内身份核验</p>
+
+    <form method="post" class="form-grid" style="margin-top:22px">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="form-row">
+        <div class="field">
+          <label for="student_no">学号</label>
+          <input type="text" id="student_no" name="student_no" value="{{ form.get('student_no', '') }}"
+                 placeholder="8~12 位数字" required>
+        </div>
+        <div class="field">
+          <label for="nickname">昵称</label>
+          <input type="text" id="nickname" name="nickname" value="{{ form.get('nickname', '') }}"
+                 placeholder="2~20 个字符" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="password">密码</label>
+          <input type="password" id="password" name="password"
+                 placeholder="至少 6 位，含字母和数字" required autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="confirm">确认密码</label>
+          <input type="password" id="confirm" name="confirm"
+                 placeholder="再次输入密码" required autocomplete="new-password">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="campus">所在校区</label>
+          <select id="campus" name="campus">
+            <option value="">请选择</option>
+            {% for c in ['东校区', '西校区', '南校区', '北校区'] %}
+            <option value="{{ c }}" {% if form.get('campus') == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="phone">手机号（选填）</label>
+          <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}"
+                 placeholder="用于线下联系">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="email">邮箱（选填）</label>
+        <input type="email" id="email" name="email" value="{{ form.get('email', '') }}"
+               placeholder="example@school.edu.cn">
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">注册并登录</button>
+    </form>
+
+    <p class="auth-switch">
+      已有账号？<a href="{{ url_for('auth.login') }}">直接登录</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

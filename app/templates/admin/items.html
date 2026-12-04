@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_macros.html" import admin_sidebar, pagination, empty, csrf %}
+
+{% block title %}商品审核 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>商品审核</h1>
+    <p class="sub">通过后商品才会出现在市集；驳回需写明原因，卖家可修改后重提</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ admin_sidebar('items') }}
+
+  <div>
+    <form class="filter-bar" method="get" action="{{ url_for('admin.items') }}">
+      <a class="chip {% if status == 'pending' %}active{% endif %}"
+         href="{{ url_for('admin.items', status='pending') }}">待审核</a>
+      <a class="chip {% if status == 'on_sale' %}active{% endif %}"
+         href="{{ url_for('admin.items', status='on_sale') }}">在售</a>
+      <a class="chip {% if status == 'off_shelf' %}active{% endif %}"
+         href="{{ url_for('admin.items', status='off_shelf') }}">已下架</a>
+      <a class="chip {% if status == 'sold' %}active{% endif %}"
+         href="{{ url_for('admin.items', status='sold') }}">已售出</a>
+      <a class="chip {% if status == '' %}active{% endif %}"
+         href="{{ url_for('admin.items', status='') }}">全部</a>
+
+      <div class="filter-extra">
+        <input type="text" name="q" value="{{ keyword }}" placeholder="搜索标题或卖家" style="width:170px">
+        <input type="hidden" name="status" value="{{ status }}">
+        <button class="btn btn-ghost btn-sm" type="submit">搜索</button>
+      </div>
+    </form>
+
+    {% if page_obj.items %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>封面</th><th>商品</th><th>卖家</th><th>价格</th>
+            <th>状态</th><th>更新时间</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in page_obj.items %}
+          <tr>
+            <td>
+              <div class="order-thumb" style="width:48px;height:48px">
+                {% if covers.get(item.id) %}<img src="{{ covers[item.id][0] }}" alt="">
+                {% else %}{{ item.title[:1] }}{% endif %}
+              </div>
+            </td>
+            <td>
+              <a href="{{ url_for('item.detail', item_id=item.id) }}" style="font-weight:500">
+                {{ item.title }}
+              </a>
+              <div class="muted small">{{ item.category_name }} · {{ item.campus }}</div>
+            </td>
+            <td>
+              {{ item.seller_nickname }}
+              <div class="muted small">信用 {{ item.seller_credit }}</div>
+            </td>
+            <td>¥{{ item.price | price }}</td>
+            <td>
+              <span class="status-pill status-{{ item.status | item_status_style }}">
+                {{ item.status | item_status }}
+              </span>
+            </td>
+            <td class="muted small">{{ item.updated_at }}</td>
+            <td>
+              <div class="actions">
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('item.detail', item_id=item.id) }}">查看</a>
+
+                {% if item.status == 'pending' %}
+                <form class="inline-form" method="post"
+                      action="{{ url_for('admin.approve_item', item_id=item.id) }}">
+                  {{ csrf() }}
+                  <button class="btn btn-primary btn-sm" type="submit">通过</button>
+                </form>
+                <details class="reply-box">
+                  <summary>驳回</summary>
+                  <form method="post" action="{{ url_for('admin.reject_item', item_id=item.id) }}"
+                        style="display:flex;gap:6px;margin-top:6px">
+                    {{ csrf() }}
+                    <input type="text" name="reason" required maxlength="100"
+                           placeholder="驳回原因" style="width:150px">
+                    <button class="btn btn-danger btn-sm" type="submit">确认</button>
+                  </form>
+                </details>
+                {% endif %}
+
+                {% if item.status in ('on_sale', 'pending') %}
+                <details class="reply-box">
+                  <summary>强制下架</summary>
+                  <form method="post" action="{{ url_for('admin.off_shelf_item', item_id=item.id) }}"
+                        style="display:flex;gap:6px;margin-top:6px">
+                    {{ csrf() }}
+                    <input type="text" name="reason" required maxlength="100"
+                           placeholder="下架原因" style="width:150px">
+                    <button class="btn btn-danger btn-sm" type="submit">确认</button>
+                  </form>
+                </details>
+                {% endif %}
+
+                {% if item.status in ('off_shelf', 'rejected') and current_user().role == 'admin' %}
+                <form class="inline-form" method="post"
+                      action="{{ url_for('admin.restore_item', item_id=item.id) }}">
+                  {{ csrf() }}
+                  <button class="btn btn-soft btn-sm" type="submit">恢复上架</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page_obj, 'admin.items', {'status': status, 'q': keyword}) }}
+    {% else %}
+    {{ empty('没有符合条件的商品') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

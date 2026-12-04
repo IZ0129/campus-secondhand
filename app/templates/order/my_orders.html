@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination, empty, csrf %}
+
+{% block title %}{{ title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="sub">共 {{ page_obj.total }} 笔订单</p>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <a class="chip {% if side == 'buy' %}active{% endif %}"
+     href="{{ url_for('order.my_orders', side='buy') }}">我买到的</a>
+  <a class="chip {% if side == 'sell' %}active{% endif %}"
+     href="{{ url_for('order.my_orders', side='sell') }}">我卖出的</a>
+</div>
+
+<div class="filter-bar">
+  {% for value, label in tabs %}
+  <a class="chip {% if status == value %}active{% endif %}"
+     href="{{ url_for('order.my_orders', side=side, status=value) }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if page_obj.items %}
+<div style="display:grid;gap:14px">
+  {% for order in page_obj.items %}
+  <article class="order-card">
+    <div class="order-head">
+      <span class="mono">订单号 {{ order.order_no }}</span>
+      <span class="status-pill status-{{ order.status | order_status_style }}">{{ order.status | order_status }}</span>
+    </div>
+
+    <div class="order-main">
+      <div class="order-thumb">
+        {% if order.item_cover %}<img src="{{ order.item_cover }}" alt="{{ order.item_title }}">
+        {% else %}{{ order.item_title[:1] }}{% endif %}
+      </div>
+      <div>
+        <div class="order-item-title">{{ order.item_title }}</div>
+        <div class="muted small">
+          {% if side == 'buy' %}卖家{% else %}买家{% endif %}
+          {{ order.seller_nickname if side == 'buy' else order.buyer_nickname }}
+          · 下单于 {{ order.created_at }}
+        </div>
+      </div>
+      <div class="order-amount">¥{{ order.amount | price }}</div>
+    </div>
+
+    <div class="order-foot">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('order.detail', order_no=order.order_no) }}">查看详情</a>
+
+      {% if side == 'sell' and order.status == 'created' %}
+      <form class="inline-form" method="post" action="{{ url_for('order.confirm', order_id=order.id) }}">
+        {{ csrf() }}
+        <button class="btn btn-primary btn-sm" type="submit">确认订单</button>
+      </form>
+      <form class="inline-form" method="post" action="{{ url_for('order.reject', order_id=order.id) }}"
+            data-confirm="确认拒绝这笔订单？商品会重新上架。">
+        {{ csrf() }}
+        <input type="hidden" name="reason" value="卖家拒绝交易">
+        <button class="btn btn-ghost btn-sm" type="submit">拒绝</button>
+      </form>
+      {% endif %}
+
+      {% if side == 'buy' and order.status == 'created' %}
+      <form class="inline-form" method="post" action="{{ url_for('order.cancel', order_id=order.id) }}"
+            data-confirm="确认取消订单？商品会重新上架。">
+        {{ csrf() }}
+        <input type="hidden" name="reason" value="买家主动取消">
+        <button class="btn btn-ghost btn-sm" type="submit">取消订单</button>
+      </form>
+      {% endif %}
+
+      {% if side == 'buy' and order.status == 'confirmed' %}
+      <form class="inline-form" method="post" action="{{ url_for('order.complete', order_id=order.id) }}"
+            data-confirm="确认已收到商品并完成交易？确认后不可撤销。">
+        {{ csrf() }}
+        <button class="btn btn-primary btn-sm" type="submit">确认收货</button>
+      </form>
+      {% endif %}
+
+      {% if order.status == 'completed' %}
+      <a class="btn btn-soft btn-sm" href="{{ url_for('order.detail', order_no=order.order_no) }}#review">
+        {% if (side == 'buy' and order.buyer_reviewed) or (side == 'sell' and order.seller_reviewed) %}
+        查看评价
+        {% else %}去评价{% endif %}
+      </a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{{ pagination(page_obj, 'order.my_orders', {'side': side, 'status': status}) }}
+{% else %}
+{{ empty('还没有订单', '去市集看看有没有需要的闲置吧') }}
+{% endif %}
+{% endblock %}

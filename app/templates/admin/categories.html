@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import admin_sidebar, empty, csrf %}
+
+{% block title %}分类管理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>分类管理</h1>
+    <p class="sub">停用的分类不会出现在发布页和筛选栏，已发布商品不受影响</p>
+  </div>
+</div>
+
+<div class="layout-sidebar">
+  {{ admin_sidebar('categories') }}
+
+  <div>
+    <div class="panel">
+      <div class="panel-title">新增分类</div>
+      <form method="post" action="{{ url_for('admin.create_category') }}"
+            style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        {{ csrf() }}
+        <div class="field" style="flex:1;min-width:160px">
+          <label for="name">分类名称</label>
+          <input type="text" id="name" name="name" maxlength="20" required placeholder="例如：乐器">
+        </div>
+        <div class="field" style="width:110px">
+          <label for="icon">图标文字</label>
+          <input type="text" id="icon" name="icon" maxlength="4" placeholder="乐">
+        </div>
+        <div class="field" style="width:110px">
+          <label for="sort_order">排序值</label>
+          <input type="number" id="sort_order" name="sort_order" value="0" step="1">
+        </div>
+        <button class="btn btn-primary" type="submit">新增</button>
+      </form>
+    </div>
+
+    {% if categories %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>排序</th><th>名称</th><th>图标</th><th>商品数</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          {% for category in categories %}
+          <tr>
+            <td class="muted">{{ category.sort_order }}</td>
+            <td style="font-weight:500">{{ category.name }}</td>
+            <td class="muted">{{ category.icon or '—' }}</td>
+            <td>{{ category.item_count }}</td>
+            <td>
+              <span class="status-pill status-{{ 'success' if category.is_active else 'muted' }}">
+                {{ '启用' if category.is_active else '停用' }}
+              </span>
+            </td>
+            <td>
+              <details class="reply-box">
+                <summary>编辑</summary>
+                <form method="post" action="{{ url_for('admin.update_category', category_id=category.id) }}"
+                      style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">
+                  {{ csrf() }}
+                  <input type="text" name="name" value="{{ category.name }}" maxlength="20"
+                         required style="width:130px">
+                  <input type="text" name="icon" value="{{ category.icon }}" maxlength="4"
+                         placeholder="图标" style="width:70px">
+                  <input type="number" name="sort_order" value="{{ category.sort_order }}"
+                         style="width:70px">
+                  <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px">
+                    <input type="checkbox" name="is_active" value="1"
+                           {% if category.is_active %}checked{% endif %} style="width:auto">
+                    启用
+                  </label>
+                  <button class="btn btn-primary btn-sm" type="submit">保存</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    {{ empty('还没有分类') }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
